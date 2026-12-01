@@ -1,0 +1,7 @@
+class Produit{
+  String nom;
+  double prix;
+  String image;
+
+  Produit ({required this.nom, required this.prix,required this.image});
+}
