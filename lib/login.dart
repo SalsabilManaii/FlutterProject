@@ -36,15 +36,15 @@ class _LoginPageState extends State<LoginPage> {
       final int clientId = int.parse(data['id'].toString());
 
       if (role == 'CLIENT') {
-        Navigator.pushReplacement(
+        Navigator.push(
           context,
           MaterialPageRoute(
             builder: (context) =>widget.clientPageBuilder(clientId),
           ),
         );
-      } 
+      }
       else if (role == 'TECHNICIEN') {
-  Navigator.pushReplacement(
+  Navigator.push(
     context,
     MaterialPageRoute(
       builder: (context) => Technicien(technicienId: clientId),
@@ -62,13 +62,6 @@ class _LoginPageState extends State<LoginPage> {
         SnackBar(content: Text('Login error: $e')),
       );
     }
-  }
-
-  @override
-  void dispose() {
-    emailController.dispose();
-    passwordController.dispose();
-    super.dispose();
   }
 
   @override
