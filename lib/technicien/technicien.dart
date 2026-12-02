@@ -5,16 +5,14 @@ import 'package:flutter_application_1/models/demande.dart';
 class Technicien extends StatefulWidget {
   final int technicienId;
 
-  const Technicien({
-    super.key,
-    required this.technicienId,
-  });
+  const Technicien({super.key, required this.technicienId});
 
   @override
   State<Technicien> createState() => _TechnicienState();
 }
 
 class _TechnicienState extends State<Technicien> {
+  bool _acceptee = false;
   late Future<List<Demande>> demandes;
 
   @override
@@ -23,137 +21,103 @@ class _TechnicienState extends State<Technicien> {
     demandes = ApiService.getAllDemandes();
   }
 
-  // Refresh the list
-  void actualiserDemandes() {
-    setState(() {
-      demandes = ApiService.getAllDemandes();
-    });
-  }
+  List<Demande> _afficher(List<Demande> liste) => _acceptee
+      ? liste.where((d) => d.statut.toLowerCase() == "accepted").toList()
+      : liste;
 
-  // Change request status
-  Future<void> changerStatut(int id, String statut) async {
-    try {
-      await ApiService.modifierStatut(id, statut);
-
-      setState(() {
-        demandes = ApiService.getAllDemandes();
-      });
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text("Statut modifié : $statut")),
-      );
-    } catch (e) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text("Erreur : $e")),
-      );
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text("Technicien Dashboard"),
-        backgroundColor: Colors.blue,
-        foregroundColor: Colors.white,
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.refresh),
-            onPressed: actualiserDemandes,
-          ),
-        ],
+@override
+Widget build(BuildContext context) {
+  return Scaffold(
+    appBar: AppBar(
+      title: const Text("Technicien Dashboard"),
       ),
-
-      body: FutureBuilder<List<Demande>>(
-        future: demandes,
-        builder: (context, snapshot) {
-
-          if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(
-              child: CircularProgressIndicator(),
-            );
-          }
-
-          if (snapshot.hasError) {
-            return Center(
-              child: Text("Erreur : ${snapshot.error}"),
-            );
-          }
-
-          if (!snapshot.hasData || snapshot.data!.isEmpty) {
-            return const Center(
-              child: Text("Aucune demande disponible"),
-            );
-          }
-
-          return ListView.builder(
-            itemCount: snapshot.data!.length,
-            itemBuilder: (context, index) {
-
-              Demande demande = snapshot.data![index];
-
-              return Card(
-                margin: const EdgeInsets.all(10),
-                child: Padding(
-                  padding: const EdgeInsets.all(10),
-
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-
-                      ListTile(
-                        title: Text(
-                          demande.typeIntervention,
-                          style: const TextStyle(
-                            fontWeight: FontWeight.bold,
-                          ),
+      body: Column(
+        children: [
+          SwitchListTile(
+            title: const Text("les demandes acceptées"),
+            value: _acceptee,
+            onChanged: (valeur) {
+              setState(() {
+              _acceptee = valeur;
+              });
+            },
+          ),
+          Expanded(
+            child: FutureBuilder<List<Demande>>(
+              future: demandes,
+              builder: (context, snapshot) {
+                if (snapshot.connectionState == ConnectionState.waiting) {
+                  return const Center(child: CircularProgressIndicator());
+                }
+                if (snapshot.hasError) {
+                  return Center(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.wifi_off, size: 64),
+                        const SizedBox(height: 12),
+                        const Text("Erreur de chargement"),
+                        const SizedBox(height: 12),
+                        ElevatedButton.icon(
+                          onPressed: () {
+                            setState(() {
+                              demandes = ApiService.getAllDemandes();
+                            });
+                          },
+                          icon: const Icon(Icons.refresh),
+                          label: const Text("Réessayer"),
                         ),
-                        subtitle: Column(
+                      ],
+                    ),
+                  );
+                }
+                return ListView.builder(
+                  itemCount: _afficher(snapshot.data ?? []).length,
+                  itemBuilder: (context, index) {
+                    final demande = _afficher(snapshot.data ?? [])[index];
+
+                    return Card(
+                      margin: const EdgeInsets.all(10),
+                      child: Padding(
+                        padding: const EdgeInsets.all(10),
+                        child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text("Description : ${demande.description}"),
-                            Text("Localisation : ${demande.localisation}"),
-                            Text("Priorité : ${demande.priorite}"),
-                            Text("Statut : ${demande.statut}"),
+                            Text("Type: ${demande.typeIntervention}"),
+                            Text("Description: ${demande.description}"),
+                            Text("Localisation: ${demande.localisation}"),
+                            Text("Statut: ${demande.statut}"),
+                            Row(
+                              children: [
+                                ElevatedButton(
+                                  onPressed: () async {
+                                    await ApiService.updateStatut(
+                                        demande.id!, "accepted");
+                                    setState(() {
+                                      demandes = ApiService.getAllDemandes();
+                                    });
+                                  },
+                                  child: const Text("Accepter"),
+                                ),
+                                const SizedBox(width: 10),
+                                ElevatedButton(
+                                  onPressed: () {
+                                    print("Demande refusée");
+                                  },
+                                  child: const Text("Refuser"),
+                                ),
+                              ],
+                            ),
                           ],
                         ),
                       ),
-
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.end,
-                        children: [
-
-                          ElevatedButton(
-                            onPressed: demande.id == null
-                                ? null
-                                : () => changerStatut(
-                                    demande.id!,
-                                    "EN_COURS",
-                                  ),
-                            child: const Text("Prendre en charge"),
-                          ),
-
-                          const SizedBox(width: 10),
-
-                          ElevatedButton(
-                            onPressed: demande.id == null
-                                ? null
-                                : () => changerStatut(
-                                    demande.id!,
-                                    "TERMINEE",
-                                  ),
-                            child: const Text("Terminer"),
-                          ),
-
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-              );
-            },
-          );
-        },
+                    );
+                  },
+                );
+              },
+            ),
+          ),
+        ],
       ),
     );
   }

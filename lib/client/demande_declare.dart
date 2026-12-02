@@ -2,292 +2,225 @@ import 'package:flutter/material.dart';
 import 'package:flutter_application_1/apiservice.dart';
 import 'package:flutter_application_1/models/demande.dart';
 
-
-class DeclarerDemandeScreen extends StatefulWidget {
-  final VoidCallback onDemandeAjoutee;
-  final Demande? demande;
-
-  const DeclarerDemandeScreen({
-    super.key,
-    required this.onDemandeAjoutee,
-    this.demande,
-  });
+class DemandeScreen extends StatefulWidget {
+  const DemandeScreen({super.key});
 
   @override
-  State<DeclarerDemandeScreen> createState() =>
-      _DeclarerDemandeScreenState();
+  State<DemandeScreen> createState() => _DemandeScreenState();
 }
 
-class _DeclarerDemandeScreenState
-    extends State<DeclarerDemandeScreen> {
+class _DemandeScreenState extends State<DemandeScreen> {
+  final List<String> _types = [
+    "Électricité",
+    "Plomberie",
+    "Climatisation",
+    "Informatique",
+    "Autre",
+  ];
+  final List<String> _descriptions = [
+    "Panne électrique",
+    "Fuite d'eau",
+    "Climatisation en panne",
+    "Ordinateur ou réseau en panne",
+    "Autre problème",
+  ];
+  final List<String> _localisations = [
+    "Bureau 101",
+    "Bureau 204",
+    "Salle de réunion",
+    "Accueil",
+    "Entrepôt",
+  ];
+  final List<String> _priorites = ["Faible", "Moyenne", "Urgente"];
 
-  final _formKey = GlobalKey<FormState>();
+  int _typeIndex = 0;
+  int _descriptionIndex = 0;
+  int _localisationIndex = 0;
+  int _prioriteIndex = 1;
 
-  final TextEditingController _descriptionController =
-      TextEditingController();
-
-  final TextEditingController _localisationController =
-      TextEditingController();
-
-  String? _typeIntervention;
-  String _priorite = "Moyenne";
-
-  bool _chargement = false;
-
-  @override
-void initState() {
-  super.initState();
-
-  if (widget.demande != null) {
-    _descriptionController.text = widget.demande!.description;
-    _localisationController.text = widget.demande!.localisation;
-    _typeIntervention = widget.demande!.typeIntervention;
-    _priorite = widget.demande!.priorite;
-  }
-}
-
-  // Temporary test values
+  // temporary test values
   final int clientId = 19;
   final String clientNom = "Ahmed";
 
- Future<void> _envoyerDemande() async {
-  if (!_formKey.currentState!.validate()) {
-    return;
-  }
-
-  setState(() {
-    _chargement = true;
-  });
-
-  try {
+  Future<void> _envoyerDemande() async {
     final demande = Demande(
-      id: widget.demande?.id,
-      description: _descriptionController.text,
+      description: _descriptions[_descriptionIndex],
       clientNom: clientNom,
-      localisation: _localisationController.text,
-      typeIntervention: _typeIntervention!,
-      priorite: _priorite,
-      statut: widget.demande?.statut ?? "En attente",
+      localisation: _localisations[_localisationIndex],
+      typeIntervention: _types[_typeIndex],
+      priorite: _priorites[_prioriteIndex],
+      statut: "En attente",
       clientId: clientId,
     );
 
-    if (widget.demande == null) {
-      await ApiService.ajouterDemande(demande);
-    } else {
-      await ApiService.modifierDemande(demande);
-    }
-
-    if (!mounted) return;
-
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          widget.demande == null
-              ? "Demande envoyée avec succès !"
-              : "Demande modifiée avec succès !",
-        ),
-        backgroundColor: Colors.green,
-      ),
-    );
-widget.onDemandeAjoutee();
-
-
-  } catch (e) {
-    if (!mounted) return;
-
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text("Erreur : $e"),
-        backgroundColor: Colors.red,
-      ),
-    );
-  } finally {
-    if (mounted) {
-      setState(() {
-        _chargement = false;
-      });
-    }
-  }
-}
-
-  @override
-  void dispose() {
-    _descriptionController.dispose();
-    _localisationController.dispose();
-    super.dispose();
+    await ApiService.ajouterDemande(demande);
+    Navigator.pop(context, true);
   }
 
   @override
   Widget build(BuildContext context) {
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(20),
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text("Déclarer une panne"),
+      ),
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          const Text("Veuillez remplir les informations concernant votre panne.",
+            style: TextStyle(color: Colors.grey),
+          ),
 
-      child: Form(
-        key: _formKey,
+          const SizedBox(height: 20),
 
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-
-            Text(widget.demande == null
-            ? "Déclarer une panne"
-            : "Modifier une demande",style: const TextStyle(fontSize: 24,fontWeight: FontWeight.bold,color: Colors.redAccent,
-  ),
-),
-
-            const SizedBox(height: 8),
-
-            const Text("Veuillez remplir les informations concernant votre panne.",style: TextStyle(color: Colors.grey),
-            ),
-
-            const SizedBox(height: 25),
-
-            // TYPE OF INTERVENTION
-            const Text("Type d'intervention",style: TextStyle(fontWeight: FontWeight.bold),
-            ),
-
-            const SizedBox(height: 8),
-
-            DropdownButtonFormField<String>(
-              initialValue: _typeIntervention,
-              decoration: const InputDecoration(
-                border: OutlineInputBorder(),
-                hintText: "Choisir un type",
-                prefixIcon: Icon(Icons.build),
+          // TYPE
+          const Text("Type d'intervention",style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              IconButton(
+                onPressed: _typeIndex > 0
+                    ? () {
+                        setState(() {
+                          _typeIndex--;
+                        });
+                      }
+                    : null,
+                icon: const Icon(Icons.remove),
               ),
-
-              items: ["Électricité","Plomberie","Climatisation","Informatique","Autre",
-              ].map((type) {
-                return DropdownMenuItem(
-                  value: type,
-                  child: Text(type),
-                );
-              }).toList(),
-
-              onChanged: (value) {
-                setState(() {
-                  _typeIntervention = value;
-                });
-              },
-
-              validator: (value) {
-                if (value == null) {
-                  return "Veuillez choisir un type";
-                }
-                return null;
-              },
-            ),
-
-            const SizedBox(height: 20),
-
-            // DESCRIPTION
-            const Text("Description de la panne",style: TextStyle(fontWeight: FontWeight.bold),
-            ),
-
-            const SizedBox(height: 8),
-
-            TextFormField(
-              controller: _descriptionController,
-              maxLines: 4,
-              decoration: const InputDecoration(
-                border: OutlineInputBorder(),
-                hintText: "Décrivez le problème rencontré...",
-                prefixIcon: Icon(Icons.description),
+              Text(_types[_typeIndex], style: const TextStyle(fontSize: 20)),
+              IconButton(
+                onPressed: _typeIndex < _types.length - 1
+                    ? () {
+                        setState(() {
+                          _typeIndex++;
+                        });
+                      }
+                    : null,
+                icon: const Icon(Icons.add),
               ),
+            ],
+          ),
 
-              validator: (value) {
-                if (value == null || value.trim().isEmpty) {
-                  return "Veuillez décrire la panne";
-                }
-                return null;
-              },
-            ),
+          const SizedBox(height: 20),
 
-            const SizedBox(height: 20),
-
-            const Text("Localisation",style: TextStyle(fontWeight: FontWeight.bold),
-            ),
-
-            const SizedBox(height: 8),
-
-            TextFormField(
-              controller: _localisationController,
-              decoration: const InputDecoration(
-                border: OutlineInputBorder(),
-                hintText: "Ex. : Bureau 204",
-                prefixIcon: Icon(Icons.location_on),
+          // DESCRIPTION
+          const Text("Description de la panne",style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+          ),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              IconButton(
+                onPressed: _descriptionIndex > 0
+                    ? () {
+                        setState(() {
+                          _descriptionIndex--;
+                        });
+                      }
+                    : null,
+                icon: const Icon(Icons.remove),
               ),
-
-              validator: (value) {
-                if (value == null || value.trim().isEmpty) {
-                  return "Veuillez indiquer la localisation";
-                }
-                return null;
-              },
-            ),
-
-            const SizedBox(height: 20),
-
-            const Text("Priorité",style: TextStyle(fontWeight: FontWeight.bold),
-            ),
-
-            const SizedBox(height: 8),
-
-            DropdownButton<String>(
-  value: _priorite,
-  hint: const Text("Choisir la priorité"),
-  isExpanded: true,
-
-  items: ["Faible", "Moyenne", "Urgente"]
-      .map((priorite) {
-    return DropdownMenuItem(
-      value: priorite,
-      child: Text(priorite),
-    );
-  }).toList(),
-
-  onChanged: (value) {
-    setState(() {
-      _priorite = value!;
-    });
-  },
-),
-
-            const SizedBox(height: 30),
-
-            // SUBMIT BUTTON
-            SizedBox(
-              width: double.infinity,
-              height: 50,
-
-              child: ElevatedButton.icon(
-                onPressed: _chargement ? null : _envoyerDemande,
-
-                icon: _chargement
-                    ? const SizedBox(
-                        width: 20,
-                        height: 20,
-                        child: CircularProgressIndicator(
-                          color: Colors.white,
-                          strokeWidth: 2,
-                        ),
-                      )
-                    : const Icon(Icons.send),
-
-                label: Text(
-                  _chargement
-                      ? "Envoi en cours..."
-                      : "Envoyer la demande",
-                ),
-
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.blue,
-                  foregroundColor: Colors.white,
+              Expanded(
+                child: Text(
+                  _descriptions[_descriptionIndex],
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(fontSize: 20),
                 ),
               ),
-            ),
-          ],
-        ),
+              IconButton(
+                onPressed: _descriptionIndex < _descriptions.length - 1
+                    ? () {
+                        setState(() {
+                          _descriptionIndex++;
+                        });
+                      }
+                    : null,
+                icon: const Icon(Icons.add),
+              ),
+            ],
+          ),
+
+          const SizedBox(height: 20),
+
+          // LOCALISATION
+          const Text("Localisation",style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              IconButton(
+                onPressed: _localisationIndex > 0
+                    ? () {
+                        setState(() {
+                          _localisationIndex--;
+                        });
+                      }
+                    : null,
+                icon: const Icon(Icons.remove),
+              ),
+              Expanded(
+                child: Text(
+                  _localisations[_localisationIndex],
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(fontSize: 20),
+                ),
+              ),
+              IconButton(
+                onPressed: _localisationIndex < _localisations.length - 1
+                    ? () {
+                        setState(() {
+                          _localisationIndex++;
+                        });
+                      }
+                    : null,
+                icon: const Icon(Icons.add),
+              ),
+            ],
+          ),
+
+          const SizedBox(height: 20),
+
+          // PRIORITE
+          const Text(
+            "Priorité",
+            style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+          ),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              IconButton(
+                onPressed: _prioriteIndex > 0
+                    ? () {
+                        setState(() {
+                          _prioriteIndex--;
+                        });
+                      }
+                    : null,
+                icon: const Icon(Icons.remove),
+              ),
+              Text(
+                _priorites[_prioriteIndex],
+                style: const TextStyle(fontSize: 20),
+              ),
+              IconButton(
+                onPressed: _prioriteIndex < _priorites.length - 1
+                    ? () {
+                        setState(() {
+                          _prioriteIndex++;
+                        });
+                      }
+                    : null,
+                icon: const Icon(Icons.add),
+              ),
+            ],
+          ),
+
+          const SizedBox(height: 20),
+
+          ElevatedButton.icon(
+            onPressed: _envoyerDemande,
+            icon: const Icon(Icons.send),
+            label: const Text("Envoyer la demande"),
+          ),
+        ],
       ),
     );
   }

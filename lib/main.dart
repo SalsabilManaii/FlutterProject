@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_application_1/client/client_screen.dart';
-import 'package:flutter_application_1/login.dart';
 
 void main() {
   runApp(const MyApp());
@@ -32,11 +31,7 @@ class MyApp extends StatelessWidget {
         // tested with just a hot reload.
         colorScheme: .fromSeed(seedColor: const Color.fromARGB(255, 34, 240, 255)),
       ),
-      home: LoginPage(
-        clientPageBuilder: (clientId) {
-          return ClientScreen(clientId: clientId);
-        },
-      ),
+      home: const ClientScreen(clientId: 19),
     );
   }
 }
